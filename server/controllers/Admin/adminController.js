@@ -337,10 +337,15 @@ const updateOrder = async (req, res) => {
 
   const { status } = req.body;
 
+  if (!["pending", "confirmed", "delivered", "cancelled"].includes(status)) {
+    res.status(409);
+    throw new Error("Invalid Order Status...");
+  }
+
   const updatedOrder = await Order.findByIdAndUpdate(
     orderId,
     { status },
-    { new: true },
+    { new: true, runValidators: true },
   )
     .populate("user")
     .populate("product");
@@ -353,8 +358,45 @@ const updateOrder = async (req, res) => {
   res.status(200).json(updatedOrder);
 };
 
+const updateUser = async (req, res) => {
+  const uid = req.params.uid;
+
+  const { isActive } = req.body;
+
+  if (typeof isActive !== "boolean") {
+    res.status(409);
+    throw new Error("Invalid Status...");
+  }
+
+  const target = await User.findById(uid);
+
+  if (!target) {
+    res.status(404);
+    throw new Error("User Does Not Exist..");
+  }
+
+  if (String(target._id) === String(req.user.id)) {
+    res.status(409);
+    throw new Error("You Cannot Block Your Own Account...");
+  }
+
+  if (target.userType === "ADMIN") {
+    res.status(409);
+    throw new Error("Admin Accounts Cannot Be Blocked...");
+  }
+
+  const updatedUser = await User.findByIdAndUpdate(
+    uid,
+    { isActive },
+    { new: true, runValidators: true },
+  );
+
+  res.status(200).json(updatedUser);
+};
+
 const adminService = {
   getAllUsers,
+  updateUser,
   getAllProducts,
   addProduct,
   updateProduct,

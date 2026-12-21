@@ -35,6 +35,10 @@ function fileToBase64(path) {
   return fs.readFileSync(path).toString("base64");
 }
 
+const removeTempFile = (file) => {
+  if (file?.path && fs.existsSync(file.path)) fs.unlinkSync(file.path);
+};
+
 const explainPrescription = async (req, res) => {
   let userId = req.user.id;
 
@@ -67,7 +71,7 @@ const explainPrescription = async (req, res) => {
     });
 
     const image = await uploadToCloudinary(req.file.path);
-    fs.unlinkSync(req.file.path); // cleanup temp file
+    removeTempFile(req.file); // cleanup temp file
 
     const text = response.text; // property, not a function, in the new SDK
     const data = JSON.parse(text);
@@ -87,7 +91,7 @@ const explainPrescription = async (req, res) => {
 
     res.status(200).json(prescription);
   } catch (err) {
-    fs.unlinkSync(req.file.path); // cleanup temp file
+    removeTempFile(req.file); // cleanup temp file
     console.error(err);
     res.status(500).json({ error: "Extraction failed", details: err.message });
   }

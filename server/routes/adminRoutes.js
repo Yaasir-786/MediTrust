@@ -6,6 +6,7 @@ import upload from "../middleware/fileUploadMiddleware.js";
 const router = express.Router();
 
 router.get("/users", protect.forAdmin, adminService.getAllUsers);
+router.put("/user/:uid", protect.forAdmin, adminService.updateUser);
 router.get("/products", protect.forAdmin, adminService.getAllProducts);
 router.get("/pathologists", protect.forAdmin, adminService.getAllPathologists);
 router.get("/orders", protect.forAdmin, adminService.getAllOrders);

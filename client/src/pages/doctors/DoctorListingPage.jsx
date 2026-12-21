@@ -15,7 +15,8 @@ import LoaderScreen from "../../components/common/Loader";
 
 export default function DoctorListingPage() {
   const navigate = useNavigate();
-  const [selectedSpecialty, setSelectedSpecialty] = useState("All Specialties");
+  const [searchText, setSearchText] = useState("");
+  const [locationText, setLocationText] = useState("");
 
   // Queries
   const { data, isLoading, error } = useQuery({
@@ -36,6 +37,19 @@ export default function DoctorListingPage() {
       </div>
     );
   }
+
+  const visibleDoctors = data.doctors.filter((doc) => {
+    const specialization = Array.isArray(doc.specialization)
+      ? doc.specialization.join(" ")
+      : doc.specialization ?? "";
+    const searchable = `${doc.user?.name ?? ""} ${specialization} ${doc.clinicName ?? ""}`;
+    const location = doc.address ?? "";
+
+    return (
+      searchable.toLowerCase().includes(searchText.trim().toLowerCase()) &&
+      String(location).toLowerCase().includes(locationText.trim().toLowerCase())
+    );
+  });
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
@@ -73,6 +87,8 @@ export default function DoctorListingPage() {
           <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
+            value={searchText}
+            onChange={(e) => setSearchText(e.target.value)}
             placeholder="Search by doctor name, clinical condition, or hospital..."
             className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm placeholder-slate-400 focus:outline-none focus:border-teal-500"
           />
@@ -82,21 +98,19 @@ export default function DoctorListingPage() {
           <MapPin className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
+            value={locationText}
+            onChange={(e) => setLocationText(e.target.value)}
             placeholder="City or State (e.g. New York)"
             className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm placeholder-slate-400 focus:outline-none focus:border-teal-500"
           />
         </div>
-
-        <Button variant="primary" size="md" className="w-full md:w-auto">
-          Search Doctors
-        </Button>
       </div>
 
       {/* Doctors Grid */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-            Available Specialists ({data.doctors.length})
+            Available Specialists ({visibleDoctors.length})
           </span>
           <span className="text-xs text-teal-700 font-semibold flex items-center gap-1">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
@@ -104,8 +118,12 @@ export default function DoctorListingPage() {
           </span>
         </div>
 
+        {visibleDoctors.length === 0 && (
+          <p className="text-xs text-slate-500">No doctors found.</p>
+        )}
+
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {data.doctors.map((doc) => (
+          {visibleDoctors.map((doc) => (
             <Card
               key={doc._id}
               hoverEffect

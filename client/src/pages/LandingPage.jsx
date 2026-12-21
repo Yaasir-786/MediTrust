@@ -171,11 +171,9 @@ export default function LandingPage() {
                 <div className="flex flex-col sm:flex-row items-center gap-2">
                   <div className="flex items-center w-full px-3 py-2 text-slate-400">
                     <Search className="w-5 h-5 text-teal-600 shrink-0 mr-3" />
-                    <input
-                      type="text"
-                      placeholder="Search medicines, doctors, or tests..."
-                      className="w-full text-sm text-slate-800 placeholder-slate-400 focus:outline-none bg-transparent"
-                    />
+                    <p className="w-full text-sm text-slate-500">
+                      Search medicines, doctors, or tests...
+                    </p>
                   </div>
                   <div className="flex items-center gap-2 w-full sm:w-auto">
                     <Button

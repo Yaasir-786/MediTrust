@@ -15,7 +15,6 @@ import LoaderScreen from "../../components/common/Loader";
 
 export default function ProductListingPage() {
   const navigate = useNavigate();
-  const [selectedCategory, setSelectedCategory] = useState("All Products");
   const [searchText, setSearchText] = useState("");
   const [sortOrder, setSortOrder] = useState("Popularity");
 

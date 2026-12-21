@@ -15,13 +15,6 @@ import AdminSidebar, { buildAdminCounts } from "../../components/admin/AdminSide
 import { useLocation } from "react-router-dom";
 import { logoutUser } from "../../features/auth/authSlice";
 
-const AVAILABILITY_FILTERS = [
-  { id: "all", label: "All Products" },
-  { id: "in-stock", label: "In Stock" },
-  { id: "out-of-stock", label: "Out of Stock" },
-  { id: "inactive", label: "Inactive" },
-];
-
 export default function AdminProductsPage({ onNavigate }) {
   const { user } = useSelector((state) => state.auth);
   const dispatch = useDispatch();
@@ -32,7 +25,6 @@ export default function AdminProductsPage({ onNavigate }) {
   let currentPath = pathname.split("/")[pathname.split("/").length - 1];
 
   const [searchText, setSearchText] = useState("");
-  const [availability, setAvailability] = useState("all");
   const [isAddProductOpen, setIsAddProductOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
   const [deletingProduct, setDeletingProduct] = useState(null);
@@ -126,20 +118,13 @@ export default function AdminProductsPage({ onNavigate }) {
   }
 
   const allProducts = data?.products ?? [];
-  const filteredProducts = allProducts.filter((row) => {
-    const matchesSearch =
+  const filteredProducts = allProducts.filter(
+    (row) =>
       !searchText.trim() ||
       String(row.name ?? "")
         .toLowerCase()
-        .includes(searchText.trim().toLowerCase());
-    if (!matchesSearch) return false;
-    if (availability === "in-stock")
-      return row.isActive !== false && Number(row.stock ?? 0) > 0;
-    if (availability === "out-of-stock")
-      return row.isActive !== false && Number(row.stock ?? 0) <= 0;
-    if (availability === "inactive") return row.isActive === false;
-    return true;
-  });
+        .includes(searchText.trim().toLowerCase()),
+  );
 
   return (
     <div className="min-h-screen bg-slate-50 flex">
@@ -193,20 +178,6 @@ export default function AdminProductsPage({ onNavigate }) {
                 className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:border-teal-500"
               />
             </div>
-
-            <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
-              <select
-                value={availability}
-                onChange={(e) => setAvailability(e.target.value)}
-                className="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 bg-white focus:outline-none focus:border-teal-500"
-                title="Filter by availability">
-                {AVAILABILITY_FILTERS.map((f) => (
-                  <option key={f.id} value={f.id}>
-                    {f.label}
-                  </option>
-                ))}
-              </select>
-            </div>
           </div>
 
           {/* DYNAMIC DATA TABLE BY SECTION */}
@@ -222,7 +193,7 @@ export default function AdminProductsPage({ onNavigate }) {
                 <p className="text-xs text-slate-500">
                   {allProducts.length === 0
                     ? "Add your first product to populate the Pharmacy catalog."
-                    : "Try a different name or availability filter."}
+                    : "Try a different name."}
                 </p>
               </div>
             ) : (

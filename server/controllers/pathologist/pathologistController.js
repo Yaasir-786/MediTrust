@@ -137,6 +137,18 @@ const bookTest = async (req, res) => {
     throw new Error("Add Pathology Test..");
   }
 
+  const pathologist = await Pathologist.findById(pid);
+
+  if (!pathologist) {
+    res.status(404);
+    throw new Error("Pathologist Does Not Exist..");
+  }
+
+  if (!pathologist.isVerified) {
+    res.status(409);
+    throw new Error("Pathologist Is Not Verified Yet...");
+  }
+
   const testBooking = new PathologyAppointment({
     user: userId,
     pathologist: pid,
@@ -158,17 +170,40 @@ const bookTest = async (req, res) => {
 
 const updateAppointment = async (req, res) => {
   const appointmentId = req.params.aid;
-  const appointment = await PathologyAppointment.findById(appointmentId);
+  const appointment =
+    await PathologyAppointment.findById(appointmentId).populate("pathologist");
 
   if (!appointment) {
     res.status(404);
     throw new Error("Appointment Does Not Exist...");
   }
 
+  const isPatient =
+    String(appointment.user._id ?? appointment.user) === String(req.user.id);
+  const isProvider =
+    String(appointment.pathologist?.user) === String(req.user.id);
+
+  if (!isPatient && !isProvider) {
+    res.status(403);
+    throw new Error("You Are Not Allowed To Access This Appointment...");
+  }
+
+  const { status } = req.body;
+
+  if (!["pending", "delivered", "cancelled"].includes(status)) {
+    res.status(409);
+    throw new Error("Invalid Status...");
+  }
+
+  if (!isProvider && isPatient && status !== "cancelled") {
+    res.status(409);
+    throw new Error("Invalid Status...");
+  }
+
   const updatedAppointment = await PathologyAppointment.findByIdAndUpdate(
     appointmentId,
-    req.body,
-    { new: true },
+    { status },
+    { new: true, runValidators: true },
   );
 
   if (!updatedAppointment) {
@@ -180,7 +215,9 @@ const updateAppointment = async (req, res) => {
 };
 
 const getAllPathologists = async (req, res) => {
-  const pathologist = await Pathologist.find().populate("user");
+  const pathologist = await Pathologist.find({ isVerified: true }).populate(
+    "user",
+  );
 
   if (!pathologist) {
     res.status(404);
@@ -191,14 +228,19 @@ const getAllPathologists = async (req, res) => {
 };
 
 const getAllPathologyTests = async (req, res) => {
-  const tests = await PathologyTest.find().populate("pathologist");
+  const tests = await PathologyTest.find().populate({
+    path: "pathologist",
+    match: { isVerified: true },
+  });
 
-  if (!tests) {
+  const verifiedTests = tests.filter((test) => test.pathologist);
+
+  if (!verifiedTests) {
     res.status(404);
     throw new Error("Test Does Not Exist...");
   }
 
-  res.status(200).json(tests);
+  res.status(200).json(verifiedTests);
 };
 
 const getAppointment = async (req, res) => {
@@ -211,6 +253,16 @@ const getAppointment = async (req, res) => {
   if (!appointment) {
     res.status(404);
     throw new Error("Appointment Does Not Exist...");
+  }
+
+  const isPatient =
+    String(appointment.user._id ?? appointment.user) === String(req.user.id);
+  const isProvider =
+    String(appointment.pathologist?.user) === String(req.user.id);
+
+  if (!isPatient && !isProvider) {
+    res.status(403);
+    throw new Error("You Are Not Allowed To Access This Appointment...");
   }
 
   res.status(200).json(appointment);

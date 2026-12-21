@@ -88,17 +88,39 @@ const getALlAppointments = async (req, res) => {
 
 const updateAppointment = async (req, res) => {
   const appointmentId = req.params.aid;
-  const appointment = await DoctorAppointment.findById(appointmentId);
+  const appointment =
+    await DoctorAppointment.findById(appointmentId).populate("doctor");
 
   if (!appointment) {
     res.status(404);
     throw new Error("Appointment Does Not Exist...");
   }
 
+  const isPatient =
+    String(appointment.user._id ?? appointment.user) === String(req.user.id);
+  const isProvider = String(appointment.doctor?.user) === String(req.user.id);
+
+  if (!isPatient && !isProvider) {
+    res.status(403);
+    throw new Error("You Are Not Allowed To Access This Appointment...");
+  }
+
+  const { status } = req.body;
+
+  if (!["pending", "confirmed", "cancelled"].includes(status)) {
+    res.status(409);
+    throw new Error("Invalid Status...");
+  }
+
+  if (!isProvider && isPatient && status !== "cancelled") {
+    res.status(409);
+    throw new Error("Invalid Status...");
+  }
+
   const updatedAppointment = await DoctorAppointment.findByIdAndUpdate(
     appointmentId,
-    req.body,
-    { new: true },
+    { status },
+    { new: true, runValidators: true },
   )
     .populate("user")
     .populate("doctor");
@@ -122,11 +144,20 @@ const getAppointment = async (req, res) => {
     throw new Error("Appointment Does Not Exist...");
   }
 
+  const isPatient =
+    String(appointment.user._id ?? appointment.user) === String(req.user.id);
+  const isProvider = String(appointment.doctor?.user) === String(req.user.id);
+
+  if (!isPatient && !isProvider) {
+    res.status(403);
+    throw new Error("You Are Not Allowed To Access This Appointment...");
+  }
+
   res.status(200).json(appointment);
 };
 
 const getAllDoctors = async (req, res) => {
-  const doctors = await Doctor.find().populate("user");
+  const doctors = await Doctor.find({ isVerified: true }).populate("user");
 
   if (!doctors) {
     res.status(404);
@@ -139,6 +170,18 @@ const getAllDoctors = async (req, res) => {
 const bookAppointment = async (req, res) => {
   let userId = req.user.id;
   let did = req.params.did;
+
+  const doctor = await Doctor.findById(did);
+
+  if (!doctor) {
+    res.status(404);
+    throw new Error("Doctor Does Not Exist..");
+  }
+
+  if (!doctor.isVerified) {
+    res.status(409);
+    throw new Error("Doctor Is Not Verified Yet...");
+  }
 
   const appointment = new DoctorAppointment({
     user: userId,

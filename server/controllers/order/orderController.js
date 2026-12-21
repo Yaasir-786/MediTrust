@@ -11,6 +11,23 @@ const createOrder = async (req, res) => {
     throw new Error("Product Not Found..");
   }
 
+  if (!product.isActive) {
+    res.status(409);
+    throw new Error("Product Is Not Available...");
+  }
+
+  if (product.stock <= 0) {
+    res.status(409);
+    throw new Error("Product Is Out Of Stock...");
+  }
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  if (new Date(product.expiresOn) < today) {
+    res.status(409);
+    throw new Error("Product Has Expired...");
+  }
+
   const order = await Order.create({ user: userId, product: productId });
 
   if (!order) {

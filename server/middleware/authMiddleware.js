@@ -16,6 +16,11 @@ const forUser = async (req, res, next) => {
         throw new Error("Invalid Token...");
       }
 
+      if (user.isActive === false) {
+        res.status(403);
+        throw new Error("Your Account Has Been Blocked...");
+      }
+
       //   added user to request object
       req.user = user;
       next();

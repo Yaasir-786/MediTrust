@@ -10,7 +10,6 @@ import {
   TrendingUp,
   Search,
   Plus,
-  Filter,
   Edit,
   Trash2,
   CheckCircle2,
@@ -133,13 +132,6 @@ export default function AdminPathologistsPage() {
                 placeholder={`Search ${activeSection}...`}
                 className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:border-teal-500"
               />
-            </div>
-
-            <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
-              <button className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50">
-                <Filter className="w-3.5 h-3.5 text-slate-400" />
-                <span>Filters</span>
-              </button>
             </div>
           </div>
 

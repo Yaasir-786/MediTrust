@@ -46,6 +46,11 @@ const userLogin = async (req, res) => {
   const user = await User.findOne({ email });
 
   if (user && (await bcrypt.compare(password, user.password))) {
+    if (user.isActive === false) {
+      res.status(403);
+      throw new Error("Your Account Has Been Blocked. Please Contact Support.");
+    }
+
     res.status(200).json({
       name: user.name,
       email: user.email,
@@ -82,8 +87,16 @@ const updateProfile = async (req, res) => {
     throw new Error("No User Found..");
   }
 
-  const updatedProfile = await User.findByIdAndUpdate(user._id, req.body, {
+  const updates = {};
+  for (const field of ["name", "email", "phone", "address", "age", "gender"]) {
+    if (req.body[field] !== undefined) {
+      updates[field] = req.body[field];
+    }
+  }
+
+  const updatedProfile = await User.findByIdAndUpdate(user._id, updates, {
     new: true,
+    runValidators: true,
   });
 
   if (!updatedProfile) {

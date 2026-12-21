@@ -168,7 +168,7 @@ export default function ProductDetailPage() {
   }
 
   const stock = Number(product.stock ?? 0);
-  const inStock = stock > 0;
+  const inStock = product.isActive !== false && stock > 0;
   const related = (catalog?.medicines ?? [])
     .filter((med) => med._id !== product._id)
     .slice(0, 4);

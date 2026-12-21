@@ -15,7 +15,7 @@ import LoaderScreen from "../../components/common/Loader";
 
 export default function LabTestListingPage() {
   const navigate = useNavigate();
-  const [selectedCategory, setSelectedCategory] = useState("All Lab Tests");
+  const [searchText, setSearchText] = useState("");
 
   // Queries
   const { data, isLoading, error } = useQuery({
@@ -36,6 +36,14 @@ export default function LabTestListingPage() {
       </div>
     );
   }
+
+  const visibleTests = data.tests.filter((test) => {
+    const searchable = `${test.title ?? ""} ${test.description ?? ""}`;
+
+    return searchable
+      .toLowerCase()
+      .includes(searchText.trim().toLowerCase());
+  });
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
@@ -85,20 +93,19 @@ export default function LabTestListingPage() {
           <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
+            value={searchText}
+            onChange={(e) => setSearchText(e.target.value)}
             placeholder="Search lab test by name, parameter, or disease profile..."
             className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm placeholder-slate-400 focus:outline-none focus:border-teal-500"
           />
         </div>
-        <Button variant="primary" size="md" className="w-full md:w-auto">
-          Search Tests
-        </Button>
       </div>
 
       {/* Lab Tests Grid */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-            Available Diagnostic Tests ({data.tests.length})
+            Available Diagnostic Tests ({visibleTests.length})
           </span>
           <span className="text-xs text-teal-700 font-semibold flex items-center gap-1.5">
             <Home className="w-4 h-4" /> Home sample collection available across
@@ -106,8 +113,12 @@ export default function LabTestListingPage() {
           </span>
         </div>
 
+        {visibleTests.length === 0 && (
+          <p className="text-xs text-slate-500">No tests found.</p>
+        )}
+
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {data.tests.map((test) => (
+          {visibleTests.map((test) => (
             <Card
               key={test._id}
               hoverEffect

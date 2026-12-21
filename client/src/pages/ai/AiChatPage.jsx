@@ -3,7 +3,6 @@ import {
   Sparkles,
   Send,
   Paperclip,
-  Mic,
   Bot,
   User,
   ShieldCheck,
@@ -313,14 +312,6 @@ export default function AiChatPage({ onNavigate }) {
           disabled={isPending}
           className="flex-1 bg-transparent border-0 text-sm text-slate-800 placeholder-slate-400 focus:outline-none px-2 disabled:opacity-60"
         />
-
-        {/* <button
-          type="button"
-          className="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
-          title="Voice input"
-        >
-          <Mic className="w-5 h-5" />
-        </button> */}
 
         <Button
           variant="ai"

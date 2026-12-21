@@ -87,6 +87,15 @@ const updatePathologist = async ({ token, pathologistId, isVerified }) => {
   return response.data;
 };
 
+const updateUser = async ({ token, userId, isActive }) => {
+  const response = await axios.put(
+    `/api/admin/user/${userId}`,
+    { isActive },
+    authHeaders(token),
+  );
+  return response.data;
+};
+
 const updateOrder = async ({ token, orderId, status }) => {
   const response = await axios.put(
     `/api/admin/order/${orderId}`,
@@ -103,6 +112,7 @@ const adminService = {
   deleteProduct,
   updateDoctor,
   updatePathologist,
+  updateUser,
   updateOrder,
 };
 

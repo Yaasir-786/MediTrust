@@ -10,7 +10,6 @@ import {
   TrendingUp,
   Search,
   Plus,
-  Filter,
   Edit,
   Trash2,
   CheckCircle2,
@@ -22,19 +21,24 @@ import {
 import Card from "../../components/common/Card";
 import Badge from "../../components/common/Badge";
 import Button from "../../components/common/Button";
+import Modal from "../../components/common/Modal";
 import Sidebar from "../../components/common/Sidebar";
 import AddProductModal from "./AddProductModal";
 import VerificationModal from "./VerificationModal";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import adminService from "../../services/adminService";
-import { useSelector } from "react-redux";
+import { useSelector, useDispatch } from "react-redux";
 import toast from "react-hot-toast";
 import LoaderScreen from "../../components/common/Loader";
 import AdminSidebar, { buildAdminCounts } from "../../components/admin/AdminSidebar";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
+import { logoutUser } from "../../features/auth/authSlice";
 
 export default function AdminAllUsersPage({ onNavigate }) {
   const { user } = useSelector((state) => state.auth);
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
   let { pathname } = useLocation();
   let currentPath = pathname.split("/")[pathname.split("/").length - 1];
@@ -42,12 +46,53 @@ export default function AdminAllUsersPage({ onNavigate }) {
   const [activeSection, setActiveSection] = useState("Users");
   const [isAddProductOpen, setIsAddProductOpen] = useState(false);
   const [verificationTarget, setVerificationTarget] = useState(null);
+  const [selectedUser, setSelectedUser] = useState(null);
 
   const { data, isLoading, isSuccess, isError, error } = useQuery({
     queryKey: ["admin-users"],
     queryFn: () => adminService.fetchAdminData(user?.token),
     enabled: !!user?.token,
   });
+
+  const updateUserMutation = useMutation({
+    mutationFn: ({ userId, isActive }) =>
+      adminService.updateUser({ token: user?.token, userId, isActive }),
+    onSuccess: (_, variables) => {
+      toast.success(variables.isActive ? "User unblocked." : "User blocked.");
+      setSelectedUser(null);
+      queryClient.invalidateQueries({ queryKey: ["admin-users"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-overview"] });
+    },
+    onError: (err) => {
+      if (err?.response?.status === 401) {
+        localStorage.removeItem("user");
+        dispatch(logoutUser());
+        navigate("/login");
+        return;
+      }
+      toast.error(
+        err?.response?.data?.message ||
+          err?.message ||
+          "Could not update the user.",
+      );
+    },
+  });
+
+  const handleToggleUser = () => {
+    if (!selectedUser) return;
+
+    if (selectedUser.isActive) {
+      const confirmed = window.confirm(
+        `Block ${selectedUser.name}? They will be logged out and cannot log in until unblocked.`,
+      );
+      if (!confirmed) return;
+    }
+
+    updateUserMutation.mutate({
+      userId: selectedUser._id,
+      isActive: !selectedUser.isActive,
+    });
+  };
 
   useEffect(() => {
     if (isError && error) {
@@ -89,13 +134,6 @@ export default function AdminAllUsersPage({ onNavigate }) {
                 placeholder={`Search ${activeSection}...`}
                 className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:border-teal-500"
               />
-            </div>
-
-            <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
-              <button className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50">
-                <Filter className="w-3.5 h-3.5 text-slate-400" />
-                <span>Filters</span>
-              </button>
             </div>
           </div>
 
@@ -141,7 +179,12 @@ export default function AdminAllUsersPage({ onNavigate }) {
                       </Badge>
                     </td>
                     <td className="py-3 px-4 text-right">
-                      <button className="text-slate-400 hover:text-slate-600 p-1">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedUser(row)}
+                        title="User actions"
+                        aria-label="User actions"
+                        className="text-slate-400 hover:text-slate-600 p-1">
                         <MoreVertical className="w-4 h-4 ml-auto" />
                       </button>
                     </td>
@@ -152,6 +195,100 @@ export default function AdminAllUsersPage({ onNavigate }) {
           </div>
         </Card>
       </main>
+
+      {/* MODAL: USER DETAILS */}
+      <Modal
+        isOpen={!!selectedUser}
+        onClose={() => setSelectedUser(null)}
+        title="User Details"
+        subtitle={selectedUser?.name}
+        maxWidth="max-w-md"
+        footer={
+          <>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setSelectedUser(null)}>
+              Close
+            </Button>
+            {selectedUser?.userType !== "ADMIN" &&
+              selectedUser?.email !== user?.email && (
+                <Button
+                  variant={selectedUser?.isActive ? "danger" : "primary"}
+                  size="sm"
+                  disabled={updateUserMutation.isPending}
+                  onClick={handleToggleUser}>
+                  {updateUserMutation.isPending
+                    ? "Updating…"
+                    : selectedUser?.isActive
+                      ? "Block User"
+                      : "Unblock User"}
+                </Button>
+              )}
+          </>
+        }>
+        <div className="space-y-2 text-xs">
+          <div className="flex items-start justify-between gap-4">
+            <span className="text-slate-400">Name</span>
+            <span className="font-semibold text-slate-800 text-right break-words">
+              {selectedUser?.name || "—"}
+            </span>
+          </div>
+          <div className="flex items-start justify-between gap-4">
+            <span className="text-slate-400">Email</span>
+            <span className="font-semibold text-slate-800 text-right break-words">
+              {selectedUser?.email || "—"}
+            </span>
+          </div>
+          <div className="flex items-start justify-between gap-4">
+            <span className="text-slate-400">Phone</span>
+            <span className="font-semibold text-slate-800 text-right">
+              {selectedUser?.phone || "—"}
+            </span>
+          </div>
+          <div className="flex items-start justify-between gap-4">
+            <span className="text-slate-400">Address</span>
+            <span className="font-semibold text-slate-800 text-right break-words">
+              {selectedUser?.address || "—"}
+            </span>
+          </div>
+          <div className="flex items-start justify-between gap-4">
+            <span className="text-slate-400">Age</span>
+            <span className="font-semibold text-slate-800 text-right">
+              {selectedUser?.age ?? "—"}
+            </span>
+          </div>
+          <div className="flex items-start justify-between gap-4">
+            <span className="text-slate-400">Gender</span>
+            <span className="font-semibold text-slate-800 text-right">
+              {selectedUser?.gender || "—"}
+            </span>
+          </div>
+          <div className="flex items-start justify-between gap-4">
+            <span className="text-slate-400">User Type</span>
+            <span className="font-semibold text-slate-800 text-right">
+              {selectedUser?.userType || "—"}
+            </span>
+          </div>
+          <div className="flex items-center justify-between gap-4">
+            <span className="text-slate-400">Status</span>
+            <Badge
+              variant={selectedUser?.isActive ? "success" : "danger"}
+              size="sm"
+              dot>
+              {selectedUser?.isActive ? "ACTIVE" : "INACTIVE"}
+            </Badge>
+          </div>
+          <div className="flex items-start justify-between gap-4">
+            <span className="text-slate-400">Joined</span>
+            <span className="font-semibold text-slate-800 text-right">
+              {selectedUser?.createdAt
+                ? new Date(selectedUser.createdAt).toLocaleDateString("en-IN")
+                : "—"}
+            </span>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }
