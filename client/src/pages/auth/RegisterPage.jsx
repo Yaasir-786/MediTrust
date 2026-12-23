@@ -8,7 +8,6 @@ import {
   Eye,
   EyeOff,
   ShieldCheck,
-  CheckCircle2,
 } from "lucide-react";
 import Card from "../../components/common/Card";
 import Input from "../../components/common/Input";
@@ -16,16 +15,11 @@ import Button from "../../components/common/Button";
 import { useMutation } from "@tanstack/react-query";
 import authService from "../../services/authService";
 import LoaderScreen from "../../components/common/Loader";
-import toast, { Toaster } from "react-hot-toast";
+import toast from "react-hot-toast";
 import { useNavigate } from "react-router-dom";
 
-// ==========================================
-// MOCK DATA (Hardcoded for teaching purposes)
-// Later replace with: api.auth.register({ name, email, phone, password })
-// ==========================================
-
 export default function RegisterPage() {
-  const { mutate, data, isPending, isError, isSuccess, error } = useMutation({
+  const { mutate, data, isPending, isError, error } = useMutation({
     mutationFn: (payload) => authService.registerUser(payload),
   });
 

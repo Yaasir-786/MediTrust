@@ -7,20 +7,12 @@ import {
   FileText,
   Settings,
   Camera,
-  Mail,
-  Phone,
-  Heart,
-  ShieldCheck,
   Download,
-  Bell,
   KeyRound,
-  Save,
   CheckCircle2,
-  AlertTriangle,
 } from "lucide-react";
 import Card from "../../components/common/Card";
 import Badge from "../../components/common/Badge";
-import Input from "../../components/common/Input";
 import Button from "../../components/common/Button";
 import Tabs from "../../components/common/Tabs";
 import { useDispatch, useSelector } from "react-redux";

@@ -5,10 +5,6 @@ import {
   Paperclip,
   Bot,
   User,
-  ShieldCheck,
-  RotateCcw,
-  Info,
-  ArrowRight,
   Stethoscope,
 } from "lucide-react";
 import { useSelector, useDispatch } from "react-redux";
@@ -19,10 +15,7 @@ import Button from "../../components/common/Button";
 import aiService from "../../services/aiService";
 import { logoutUser } from "../../features/auth/authSlice";
 
-// ==========================================
-// MOCK DATA (Hardcoded for teaching purposes)
-// Later replace with: api.ai.sendChatMessage({ message, history })
-// ==========================================
+// Static content
 
 const MOCK_PROMPT_SUGGESTIONS = [
   "Explain my elevated fasting blood sugar (115 mg/dL)",

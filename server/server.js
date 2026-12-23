@@ -4,7 +4,6 @@ dns.setDefaultResultOrder("ipv4first");
 dns.setServers(["8.8.8.8", "8.8.4.4"]);
 
 import express from "express";
-import dotenv from "dotenv";
 import colors from "colors";
 import connectDb from "./config/dbConfig.js";
 
@@ -17,8 +16,6 @@ import pathologistRoutes from "./routes/pathologistRoutes.js";
 import doctorRoutes from "./routes/doctorRoutes.js";
 import orderRoutes from "./routes/orderRoutes.js";
 import dashboardRoutes from "./routes/dashboardRoutes.js";
-
-dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 5000;

@@ -94,6 +94,28 @@ const updateProfile = async (req, res) => {
     }
   }
 
+  if (updates.email) {
+    const emailExist = await User.findOne({
+      email: updates.email,
+      _id: { $ne: user._id },
+    });
+    if (emailExist) {
+      res.status(409);
+      throw new Error("Email Already In Use..");
+    }
+  }
+
+  if (updates.phone) {
+    const phoneExist = await User.findOne({
+      phone: updates.phone,
+      _id: { $ne: user._id },
+    });
+    if (phoneExist) {
+      res.status(409);
+      throw new Error("Phone Number Already In Use..");
+    }
+  }
+
   const updatedProfile = await User.findByIdAndUpdate(user._id, updates, {
     new: true,
     runValidators: true,

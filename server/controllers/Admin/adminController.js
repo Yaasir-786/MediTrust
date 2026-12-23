@@ -5,7 +5,6 @@ import User from "../../models/userModel.js";
 import Pathologist from "../../models/pathologistModel.js";
 import Doctor from "../../models/doctorModel.js";
 import Order from "../../models/orderModel.js";
-import { error } from "node:console";
 
 const removeTempFile = (path) => {
   try {
@@ -278,8 +277,6 @@ const updatePathologist = async (req, res) => {
     throw new Error("Pathologist Not Updated...");
   }
 
-  console.log(updatedPathologist);
-
   if (updatedPathologist.isVerified) {
     await User.findByIdAndUpdate(
       updatedPathologist.user,
@@ -349,13 +346,35 @@ const updateOrder = async (req, res) => {
     throw new Error("Order Not Updated...");
   }
 
-  if (existingOrder.status !== "cancelled" && status === "cancelled") {
+  const previous = existingOrder.status;
+
+  const populateOrder = () =>
+    Order.findById(orderId).populate("user").populate("product");
+
+  if (previous === status) {
+    return res.status(200).json(await populateOrder());
+  }
+
+  const compareAndSwap = () =>
+    Order.findOneAndUpdate(
+      { _id: orderId, status: previous },
+      { status },
+      { new: true, runValidators: true },
+    );
+
+  if (previous !== "cancelled" && status === "cancelled") {
+    const swapped = await compareAndSwap();
+    if (!swapped) {
+      res.status(409);
+      throw new Error("Order was modified by someone else, please retry.");
+    }
     await Product.findByIdAndUpdate(existingOrder.product, {
       $inc: { stock: 1 },
     });
+    return res.status(200).json(await populateOrder());
   }
 
-  if (existingOrder.status === "cancelled" && status !== "cancelled") {
+  if (previous === "cancelled" && status !== "cancelled") {
     const reserved = await Product.findOneAndUpdate(
       { _id: existingOrder.product, stock: { $gt: 0 } },
       { $inc: { stock: -1 } },
@@ -366,22 +385,26 @@ const updateOrder = async (req, res) => {
       res.status(409);
       throw new Error("Product Is Out Of Stock...");
     }
+
+    const swapped = await compareAndSwap();
+    if (!swapped) {
+      await Product.findByIdAndUpdate(existingOrder.product, {
+        $inc: { stock: 1 },
+      });
+      res.status(409);
+      throw new Error("Order was modified by someone else, please retry.");
+    }
+
+    return res.status(200).json(await populateOrder());
   }
 
-  const updatedOrder = await Order.findByIdAndUpdate(
-    orderId,
-    { status },
-    { new: true, runValidators: true },
-  )
-    .populate("user")
-    .populate("product");
-
-  if (!updatedOrder) {
+  const swapped = await compareAndSwap();
+  if (!swapped) {
     res.status(409);
-    throw new Error("Order Not Updated...");
+    throw new Error("Order was modified by someone else, please retry.");
   }
 
-  res.status(200).json(updatedOrder);
+  res.status(200).json(await populateOrder());
 };
 
 const updateUser = async (req, res) => {

@@ -1,7 +1,6 @@
-import React from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Search,
-  MapPin,
   Star,
   ShieldCheck,
   Clock,
@@ -10,26 +9,20 @@ import {
   Pill,
   FlaskConical,
   Sparkles,
-  UserCheck,
-  HeartHandshake,
   Award,
-  ChevronRight,
-  TrendingUp,
   Stethoscope,
   Activity,
 } from "lucide-react";
 import Card from "../components/common/Card";
 import Badge from "../components/common/Badge";
 import Button from "../components/common/Button";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import medicalService from "../services/medicalService";
 import LoaderScreen from "../components/common/Loader";
+import toast from "react-hot-toast";
 
-// ==========================================
-// MOCK DATA (Hardcoded for teaching purposes)
-// Later replace with: fetchFeaturedDoctors(), fetchFeaturedMedicines(), etc.
-// ==========================================
+// Static content
 
 const MOCK_CATEGORIES = [
   {
@@ -115,12 +108,94 @@ const MOCK_TESTIMONIALS = [
 
 export default function LandingPage() {
   const navigate = useNavigate();
+  const [query, setQuery] = useState("");
+  const [isOpen, setIsOpen] = useState(false);
+  const searchRef = useRef(null);
 
   // Queries
-  const { data, isLoading, isSuccess, isError, error } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ["items"],
     queryFn: medicalService.fetchData,
   });
+
+  const matches = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const medicines = !q
+      ? []
+      : (data?.medicines ?? []).filter(
+          (med) =>
+            med.isActive !== false &&
+            `${med.name ?? ""} ${med.description ?? ""}`
+              .toLowerCase()
+              .includes(q),
+        );
+    const doctors = !q
+      ? []
+      : (data?.doctors ?? []).filter((doc) => {
+          const specialization = Array.isArray(doc.specialization)
+            ? doc.specialization.join(" ")
+            : (doc.specialization ?? "");
+          return `${doc.user?.name ?? ""} ${specialization} ${doc.clinicName ?? ""} ${doc.address ?? ""}`
+            .toLowerCase()
+            .includes(q);
+        });
+    const tests = !q
+      ? []
+      : (data?.tests ?? []).filter((test) =>
+          `${test.title ?? ""} ${test.description ?? ""}`
+            .toLowerCase()
+            .includes(q),
+        );
+    return { medicines, doctors, tests };
+  }, [data, query]);
+
+  const totalMatches =
+    matches.medicines.length + matches.doctors.length + matches.tests.length;
+
+  const goTo = (path) => {
+    setIsOpen(false);
+    navigate(path);
+  };
+
+  const handleSearch = () => {
+    const q = query.trim();
+    if (!q) {
+      toast.error("Type something to search");
+      return;
+    }
+    if (totalMatches === 0) {
+      setIsOpen(true);
+      return;
+    }
+    const encoded = encodeURIComponent(q);
+    if (
+      matches.medicines.length >= matches.doctors.length &&
+      matches.medicines.length >= matches.tests.length
+    ) {
+      goTo(`/pharmacy?q=${encoded}`);
+    } else if (matches.doctors.length >= matches.tests.length) {
+      goTo(`/doctors?q=${encoded}`);
+    } else {
+      goTo(`/lab?q=${encoded}`);
+    }
+  };
+
+  useEffect(() => {
+    const onMouseDown = (e) => {
+      if (searchRef.current && !searchRef.current.contains(e.target)) {
+        setIsOpen(false);
+      }
+    };
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") setIsOpen(false);
+    };
+    document.addEventListener("mousedown", onMouseDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onMouseDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, []);
 
   if (isLoading) {
     return <LoaderScreen />;
@@ -167,42 +242,166 @@ export default function LandingPage() {
               </p>
 
               {/* Omnibox Healthcare Search Bar */}
-              <div className="bg-white p-2.5 rounded-2xl shadow-xl shadow-teal-900/5 border border-slate-200/80 max-w-xl mx-auto lg:mx-0">
+              <div
+                ref={searchRef}
+                className="relative bg-white p-2.5 rounded-2xl shadow-xl shadow-teal-900/5 border border-slate-200/80 max-w-xl mx-auto lg:mx-0">
                 <div className="flex flex-col sm:flex-row items-center gap-2">
                   <div className="flex items-center w-full px-3 py-2 text-slate-400">
                     <Search className="w-5 h-5 text-teal-600 shrink-0 mr-3" />
-                    <p className="w-full text-sm text-slate-500">
-                      Search medicines, doctors, or tests...
-                    </p>
+                    <input
+                      type="text"
+                      value={query}
+                      onChange={(e) => {
+                        setQuery(e.target.value);
+                        setIsOpen(true);
+                      }}
+                      onFocus={() => setIsOpen(true)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") handleSearch();
+                        if (e.key === "Escape") setIsOpen(false);
+                      }}
+                      placeholder="Search medicines, doctors, or tests..."
+                      className="w-full text-sm text-slate-800 placeholder-slate-500 focus:outline-none bg-transparent"
+                    />
                   </div>
                   <div className="flex items-center gap-2 w-full sm:w-auto">
                     <Button
                       variant="primary"
                       size="md"
                       className="w-full mr-6 sm:w-auto shrink-0 shadow-sm"
-                      onClick={() => navigate("/pharmacy")}>
+                      onClick={handleSearch}>
                       Find Care
                     </Button>
                   </div>
                 </div>
 
+                {isOpen && query.trim() && (
+                  <div className="absolute left-0 right-0 top-full mt-2 bg-white rounded-2xl shadow-xl border border-slate-200 z-50 max-h-96 overflow-y-auto text-left">
+                    {totalMatches === 0 ? (
+                      <p className="px-4 py-3 text-sm text-slate-500">
+                        No results found for “{query.trim()}”
+                      </p>
+                    ) : (
+                      <>
+                        {matches.medicines.length > 0 && (
+                          <div className="py-2">
+                            <p className="px-4 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                              Medicines
+                            </p>
+                            {matches.medicines.slice(0, 3).map((med) => (
+                              <button
+                                key={med._id}
+                                type="button"
+                                onClick={() => goTo(`/pharmacy/${med._id}`)}
+                                className="w-full flex items-center justify-between gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">
+                                <span className="truncate">{med.name}</span>
+                                <span className="shrink-0 font-semibold text-slate-900">
+                                  ₹{Number(med.price ?? 0).toFixed(2)}
+                                </span>
+                              </button>
+                            ))}
+                            {matches.medicines.length > 3 && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  goTo(
+                                    `/pharmacy?q=${encodeURIComponent(query.trim())}`,
+                                  )
+                                }
+                                className="w-full px-4 py-2 text-xs font-semibold text-teal-700 hover:bg-slate-50 text-left">
+                                View all {matches.medicines.length}
+                              </button>
+                            )}
+                          </div>
+                        )}
+                        {matches.doctors.length > 0 && (
+                          <div className="py-2 border-t border-slate-100">
+                            <p className="px-4 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                              Doctors
+                            </p>
+                            {matches.doctors.slice(0, 3).map((doc) => (
+                              <button
+                                key={doc._id}
+                                type="button"
+                                onClick={() => goTo(`/doctors/${doc._id}`)}
+                                className="w-full flex items-center justify-between gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">
+                                <span className="truncate">
+                                  {doc.user?.name}
+                                </span>
+                                <span className="shrink-0 text-xs text-teal-700">
+                                  {Array.isArray(doc.specialization)
+                                    ? doc.specialization.join(", ")
+                                    : doc.specialization}
+                                </span>
+                              </button>
+                            ))}
+                            {matches.doctors.length > 3 && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  goTo(
+                                    `/doctors?q=${encodeURIComponent(query.trim())}`,
+                                  )
+                                }
+                                className="w-full px-4 py-2 text-xs font-semibold text-teal-700 hover:bg-slate-50 text-left">
+                                View all {matches.doctors.length}
+                              </button>
+                            )}
+                          </div>
+                        )}
+                        {matches.tests.length > 0 && (
+                          <div className="py-2 border-t border-slate-100">
+                            <p className="px-4 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                              Lab Tests
+                            </p>
+                            {matches.tests.slice(0, 3).map((test) => (
+                              <button
+                                key={test._id}
+                                type="button"
+                                onClick={() => goTo(`/lab/${test._id}`)}
+                                className="w-full flex items-center justify-between gap-2 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50">
+                                <span className="truncate">{test.title}</span>
+                                <span className="shrink-0 font-semibold text-slate-900">
+                                  ₹{Number(test.price ?? 0).toFixed(2)}
+                                </span>
+                              </button>
+                            ))}
+                            {matches.tests.length > 3 && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  goTo(
+                                    `/lab?q=${encodeURIComponent(query.trim())}`,
+                                  )
+                                }
+                                className="w-full px-4 py-2 text-xs font-semibold text-teal-700 hover:bg-slate-50 text-left">
+                                View all {matches.tests.length}
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </div>
+                )}
+
                 {/* Popular Search Tags */}
                 <div className="pt-2 px-3 border-t border-slate-100 mt-2 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
                   <span className="font-semibold text-slate-600">Popular:</span>
                   <button
-                    onClick={() => navigate("/doctors")}
+                    onClick={() => goTo("/doctors?q=Cardiologist")}
                     className="px-2 py-0.5 rounded-md hover:bg-slate-100 text-teal-700 hover:text-teal-800 transition-colors">
                     Cardiologist
                   </button>
                   <span>•</span>
                   <button
-                    onClick={() => navigate("/pharmacy")}
+                    onClick={() => goTo("/pharmacy?q=Amoxicillin")}
                     className="px-2 py-0.5 rounded-md hover:bg-slate-100 text-teal-700 hover:text-teal-800 transition-colors">
                     Amoxicillin
                   </button>
                   <span>•</span>
                   <button
-                    onClick={() => navigate("/lab")}
+                    onClick={() => goTo("/lab?q=Full%20Body%20Checkup")}
                     className="px-2 py-0.5 rounded-md hover:bg-slate-100 text-teal-700 hover:text-teal-800 transition-colors">
                     Full Body Checkup
                   </button>

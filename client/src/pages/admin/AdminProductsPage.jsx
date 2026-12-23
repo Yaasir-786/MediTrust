@@ -41,7 +41,7 @@ export default function AdminProductsPage({ onNavigate }) {
     navigate(route);
   };
 
-  const { data, isLoading, isSuccess, isError, error } = useQuery({
+  const { data, isLoading, isError, error } = useQuery({
     queryKey: ["admin-products"],
     queryFn: () => adminService.fetchAdminData(user?.token),
     enabled: !!user?.token,
@@ -94,7 +94,7 @@ export default function AdminProductsPage({ onNavigate }) {
       toast.error(error.response?.data?.message || error.message);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isError, error, data, isSuccess]);
+  }, [isError, error, data]);
 
   const handleSaved = (saved) => {
     toast.success(

@@ -1,30 +1,8 @@
-import React, { useEffect, useState } from "react";
-import {
-  Users,
-  Package,
-  Stethoscope,
-  FlaskConical,
-  ShoppingBag,
-  Calendar,
-  DollarSign,
-  TrendingUp,
-  Search,
-  Plus,
-  Filter,
-  Edit,
-  Trash2,
-  CheckCircle2,
-  XCircle,
-  ShieldCheck,
-  MoreVertical,
-  ChevronDown,
-} from "lucide-react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { Search, Filter } from "lucide-react";
 import Card from "../../components/common/Card";
 import Badge from "../../components/common/Badge";
 import Button from "../../components/common/Button";
-import Sidebar from "../../components/common/Sidebar";
-import AddProductModal from "./AddProductModal";
-import VerificationModal from "./VerificationModal";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import adminService from "../../services/adminService";
 import { useSelector, useDispatch } from "react-redux";
@@ -46,15 +24,17 @@ export default function AdminOrdersPage() {
   let { pathname } = useLocation();
   let currentPath = pathname.split("/")[pathname.split("/").length - 1];
 
-  const { data, isLoading, isSuccess, isError, error } = useQuery({
+  const { data, isLoading, isError, error } = useQuery({
     queryKey: ["admin-orders"],
     queryFn: () => adminService.fetchAdminData(user?.token),
     enabled: !!user?.token,
   });
 
-  const [activeSection, setActiveSection] = useState("Order");
-  const [isAddProductOpen, setIsAddProductOpen] = useState(false);
-  const [verificationTarget, setVerificationTarget] = useState(null);
+  const [searchText, setSearchText] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [sortOrder, setSortOrder] = useState("newest");
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const filtersRef = useRef(null);
   const [trackingTarget, setTrackingTarget] = useState(null);
   const [statusValue, setStatusValue] = useState("pending");
 
@@ -96,11 +76,52 @@ export default function AdminOrdersPage() {
     });
   };
 
+  const filteredOrders = useMemo(() => {
+    const q = searchText.trim().toLowerCase();
+    const list = [...(data?.orders ?? [])].filter((row) => {
+      if (statusFilter !== "all" && row.status !== statusFilter) return false;
+      if (!q) return true;
+      const id = String(row._id ?? "");
+      return (
+        id.toLowerCase().includes(q) ||
+        id.slice(-6).toLowerCase().includes(q) ||
+        String(row.user?.name ?? "").toLowerCase().includes(q) ||
+        String(row.product?.name ?? "").toLowerCase().includes(q) ||
+        String(row.status ?? "").toLowerCase().includes(q)
+      );
+    });
+    list.sort((a, b) => {
+      const ta = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+      const tb = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+      return sortOrder === "oldest" ? ta - tb : tb - ta;
+    });
+    return list;
+  }, [data, searchText, statusFilter, sortOrder]);
+
+  const hasActiveFilter = statusFilter !== "all" || sortOrder !== "newest";
+
+  const clearFilters = () => {
+    setStatusFilter("all");
+    setSortOrder("newest");
+    setFiltersOpen(false);
+  };
+
+  useEffect(() => {
+    if (!filtersOpen) return;
+    const onMouseDown = (e) => {
+      if (filtersRef.current && !filtersRef.current.contains(e.target)) {
+        setFiltersOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onMouseDown);
+    return () => document.removeEventListener("mousedown", onMouseDown);
+  }, [filtersOpen]);
+
   useEffect(() => {
     if (isError && error) {
       toast.error(error.response?.data?.message || error.message);
     }
-  }, [isError, error, data, isSuccess]);
+  }, [isError, error, data]);
 
   if (isLoading) {
     return <LoaderScreen />;
@@ -153,16 +174,91 @@ export default function AdminOrdersPage() {
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
-                placeholder={`Search ${activeSection}...`}
+                value={searchText}
+                onChange={(e) => setSearchText(e.target.value)}
+                placeholder="Search orders..."
                 className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:border-teal-500"
               />
             </div>
 
             <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
-              <button className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50">
-                <Filter className="w-3.5 h-3.5 text-slate-400" />
-                <span>Filters</span>
-              </button>
+              <p className="text-xs text-slate-500">
+                Showing {filteredOrders.length} of {(data?.orders ?? []).length}{" "}
+                orders
+              </p>
+              <div className="relative" ref={filtersRef}>
+                <button
+                  type="button"
+                  onClick={() => setFiltersOpen((open) => !open)}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50">
+                  <Filter className="w-3.5 h-3.5 text-slate-400" />
+                  <span>Filters</span>
+                  {hasActiveFilter && (
+                    <span className="w-2 h-2 rounded-full bg-teal-600" />
+                  )}
+                </button>
+                {filtersOpen && (
+                  <div className="absolute right-0 top-full mt-2 w-56 bg-white border border-slate-200 rounded-xl shadow-xl z-20 p-2 space-y-3">
+                    <div>
+                      <p className="px-2 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                        Status
+                      </p>
+                      {["all", ...ORDER_STATUSES].map((status) => (
+                        <button
+                          key={status}
+                          type="button"
+                          onClick={() => {
+                            setStatusFilter(status);
+                            setFiltersOpen(false);
+                          }}
+                          className={`w-full text-left px-2 py-1.5 rounded-lg text-xs capitalize ${
+                            statusFilter === status
+                              ? "bg-teal-50 text-teal-700 font-semibold"
+                              : "text-slate-600 hover:bg-slate-50"
+                          }`}>
+                          {status === "all"
+                            ? "All"
+                            : status.charAt(0).toUpperCase() + status.slice(1)}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="border-t border-slate-100 pt-2">
+                      <p className="px-2 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                        Sort
+                      </p>
+                      {[
+                        ["newest", "Newest first"],
+                        ["oldest", "Oldest first"],
+                      ].map(([value, label]) => (
+                        <button
+                          key={value}
+                          type="button"
+                          onClick={() => {
+                            setSortOrder(value);
+                            setFiltersOpen(false);
+                          }}
+                          className={`w-full text-left px-2 py-1.5 rounded-lg text-xs ${
+                            sortOrder === value
+                              ? "bg-teal-50 text-teal-700 font-semibold"
+                              : "text-slate-600 hover:bg-slate-50"
+                          }`}>
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                    {hasActiveFilter && (
+                      <div className="border-t border-slate-100 pt-2">
+                        <button
+                          type="button"
+                          onClick={clearFilters}
+                          className="w-full text-left px-2 py-1.5 rounded-lg text-xs font-semibold text-rose-600 hover:bg-rose-50">
+                          Clear
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
           </div>
 
@@ -182,7 +278,16 @@ export default function AdminOrdersPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {data?.orders?.map((row) => (
+                {filteredOrders.length === 0 && (
+                  <tr>
+                    <td
+                      colSpan={7}
+                      className="py-3 px-4 text-center text-slate-500">
+                      No orders match your filters
+                    </td>
+                  </tr>
+                )}
+                {filteredOrders.map((row) => (
                   <tr
                     key={row._id}
                     className="hover:bg-slate-50/70 transition-colors">

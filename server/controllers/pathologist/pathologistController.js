@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import Pathologist from "../../models/pathologistModel.js";
 import PathologyAppointment from "../../models/pathologyAppointmentModel.js";
 import PathologyTest from "../../models/pathologyTestModel.js";
@@ -137,6 +138,16 @@ const bookTest = async (req, res) => {
     throw new Error("Add Pathology Test..");
   }
 
+  if (!mongoose.Types.ObjectId.isValid(pid)) {
+    res.status(404);
+    throw new Error("Pathologist Does Not Exist..");
+  }
+
+  if (!mongoose.Types.ObjectId.isValid(pathologyTest)) {
+    res.status(409);
+    throw new Error("Add Pathology Test..");
+  }
+
   const pathologist = await Pathologist.findById(pid);
 
   if (!pathologist) {
@@ -147,6 +158,15 @@ const bookTest = async (req, res) => {
   if (!pathologist.isVerified) {
     res.status(409);
     throw new Error("Pathologist Is Not Verified Yet...");
+  }
+
+  const offeredTest = await PathologyTest.findOne({
+    _id: pathologyTest,
+    pathologist: pid,
+  });
+  if (!offeredTest) {
+    res.status(404);
+    throw new Error("This Test Is Not Offered By This Pathologist..");
   }
 
   const testBooking = new PathologyAppointment({
@@ -234,11 +254,6 @@ const getAllPathologyTests = async (req, res) => {
   });
 
   const verifiedTests = tests.filter((test) => test.pathologist);
-
-  if (!verifiedTests) {
-    res.status(404);
-    throw new Error("Test Does Not Exist...");
-  }
 
   res.status(200).json(verifiedTests);
 };

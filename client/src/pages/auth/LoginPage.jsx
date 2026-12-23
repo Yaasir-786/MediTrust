@@ -5,9 +5,7 @@ import {
   Lock,
   Eye,
   EyeOff,
-  ArrowRight,
   ShieldCheck,
-  CheckCircle2,
 } from "lucide-react";
 import Card from "../../components/common/Card";
 import Input from "../../components/common/Input";
@@ -19,11 +17,6 @@ import LoaderScreen from "../../components/common/Loader";
 import toast from "react-hot-toast";
 import { useDispatch } from "react-redux";
 import { register } from "../../features/auth/authSlice";
-
-// ==========================================
-// MOCK DATA (Hardcoded for teaching purposes)
-// Later replace with: api.auth.login({ email, password })
-// ==========================================
 
 export default function LoginPage() {
   const { mutate, data, isPending, isError, isSuccess, error } = useMutation({

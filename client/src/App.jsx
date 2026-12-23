@@ -1,18 +1,11 @@
-import React, { useState, useEffect } from "react";
+import React from "react";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import { Toaster } from "react-hot-toast";
 
-import {
-  useQuery,
-  useMutation,
-  useQueryClient,
-  QueryClient,
-  QueryClientProvider,
-} from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 import Navbar from "./components/layout/Navbar";
 import Footer from "./components/layout/Footer";
-import PageSwitcher from "./components/navigation/PageSwitcher";
 
 // Pages
 import LandingPage from "./pages/LandingPage";
@@ -45,11 +38,10 @@ import AdminDoctorsPage from "./pages/admin/AdminDoctorsPage";
 import AdminPathologistsPage from "./pages/admin/AdminPathologistsPage";
 import AdminAllUsersPage from "./pages/admin/AdminAllUsersPage";
 
+const queryClient = new QueryClient();
+
 export default function App() {
   const { user } = useSelector((state) => state.auth);
-
-  // Create a client
-  const queryClient = new QueryClient();
 
   return (
     <QueryClientProvider client={queryClient}>

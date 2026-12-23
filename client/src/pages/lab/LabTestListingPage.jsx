@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Search, FlaskConical, Home } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import Card from "../../components/common/Card";
 import Badge from "../../components/common/Badge";
 import Button from "../../components/common/Button";
@@ -8,14 +8,10 @@ import { useQuery } from "@tanstack/react-query";
 import medicalService from "../../services/medicalService";
 import LoaderScreen from "../../components/common/Loader";
 
-// ==========================================
-// MOCK DATA (Hardcoded for teaching purposes)
-// Later replace with: api.labTests.getAll({ category, search })
-// ==========================================
-
 export default function LabTestListingPage() {
   const navigate = useNavigate();
-  const [searchText, setSearchText] = useState("");
+  const [searchParams] = useSearchParams();
+  const [searchText, setSearchText] = useState(searchParams.get("q") ?? "");
 
   // Queries
   const { data, isLoading, error } = useQuery({

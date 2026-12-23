@@ -3,7 +3,6 @@ import {
   HeartPulse,
   Menu,
   X,
-  Search,
   User,
   Calendar,
   Pill,
@@ -13,7 +12,6 @@ import {
   Package,
   ShieldAlert,
   ChevronRight,
-  PhoneCall,
   LogOut,
 } from "lucide-react";
 import { useSelector, useDispatch } from "react-redux";

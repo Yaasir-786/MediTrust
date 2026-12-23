@@ -5,15 +5,12 @@ import {
   FileSearch, 
   ArrowRight, 
   ShieldAlert, 
-  BrainCircuit, 
-  Clock, 
-  CheckCircle2, 
-  HelpCircle,
+  BrainCircuit,
+  CheckCircle2,
   Zap
 } from 'lucide-react';
 import Card from '../../components/common/Card';
 import Badge from '../../components/common/Badge';
-import Button from '../../components/common/Button';
 import { useNavigate } from 'react-router-dom';
 
 const AI_ROUTE_MAP = {

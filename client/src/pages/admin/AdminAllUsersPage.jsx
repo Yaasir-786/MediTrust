@@ -1,30 +1,9 @@
 import React, { useEffect, useState } from "react";
-import {
-  Users,
-  Package,
-  Stethoscope,
-  FlaskConical,
-  ShoppingBag,
-  Calendar,
-  DollarSign,
-  TrendingUp,
-  Search,
-  Plus,
-  Edit,
-  Trash2,
-  CheckCircle2,
-  XCircle,
-  ShieldCheck,
-  MoreVertical,
-  ChevronDown,
-} from "lucide-react";
+import { Search, MoreVertical } from "lucide-react";
 import Card from "../../components/common/Card";
 import Badge from "../../components/common/Badge";
 import Button from "../../components/common/Button";
 import Modal from "../../components/common/Modal";
-import Sidebar from "../../components/common/Sidebar";
-import AddProductModal from "./AddProductModal";
-import VerificationModal from "./VerificationModal";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import adminService from "../../services/adminService";
 import { useSelector, useDispatch } from "react-redux";
@@ -34,7 +13,7 @@ import AdminSidebar, { buildAdminCounts } from "../../components/admin/AdminSide
 import { useLocation, useNavigate } from "react-router-dom";
 import { logoutUser } from "../../features/auth/authSlice";
 
-export default function AdminAllUsersPage({ onNavigate }) {
+export default function AdminAllUsersPage() {
   const { user } = useSelector((state) => state.auth);
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -43,12 +22,10 @@ export default function AdminAllUsersPage({ onNavigate }) {
   let { pathname } = useLocation();
   let currentPath = pathname.split("/")[pathname.split("/").length - 1];
 
-  const [activeSection, setActiveSection] = useState("Users");
-  const [isAddProductOpen, setIsAddProductOpen] = useState(false);
-  const [verificationTarget, setVerificationTarget] = useState(null);
+  const [activeSection] = useState("Users");
   const [selectedUser, setSelectedUser] = useState(null);
 
-  const { data, isLoading, isSuccess, isError, error } = useQuery({
+  const { data, isLoading, isError, error } = useQuery({
     queryKey: ["admin-users"],
     queryFn: () => adminService.fetchAdminData(user?.token),
     enabled: !!user?.token,
@@ -98,7 +75,7 @@ export default function AdminAllUsersPage({ onNavigate }) {
     if (isError && error) {
       toast.error(error.response?.data?.message || error.message);
     }
-  }, [isError, error, data, isSuccess]);
+  }, [isError, error, data]);
 
   if (isLoading) {
     return <LoaderScreen />;

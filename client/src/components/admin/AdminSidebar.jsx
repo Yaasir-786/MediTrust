@@ -1,24 +1,5 @@
-import React, { useState } from "react";
-import {
-  Users,
-  Package,
-  Stethoscope,
-  FlaskConical,
-  ShoppingBag,
-  Calendar,
-  DollarSign,
-  TrendingUp,
-  Search,
-  Plus,
-  Filter,
-  Edit,
-  Trash2,
-  CheckCircle2,
-  XCircle,
-  ShieldCheck,
-  MoreVertical,
-  ChevronDown,
-} from "lucide-react";
+import React from "react";
+import { Users, Package, Stethoscope, FlaskConical, ShoppingBag } from "lucide-react";
 import Sidebar from "../common/Sidebar";
 import { useLocation } from "react-router-dom";
 

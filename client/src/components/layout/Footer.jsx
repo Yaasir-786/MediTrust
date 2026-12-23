@@ -6,8 +6,7 @@ import {
   Clock, 
   Phone, 
   Mail, 
-  MapPin, 
-  ArrowRight,
+  MapPin,
   Heart
 } from 'lucide-react';
 import Button from '../common/Button';
