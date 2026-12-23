@@ -1,5 +1,6 @@
 import { GoogleGenAI } from "@google/genai";
 import fs from "node:fs";
+import mongoose from "mongoose";
 import uploadToCloudinary from "../../middleware/cloudinaryMiddleware.js";
 import Prescription from "../../models/prescriptionModel.js";
 import Product from "../../models/productModel.js";
@@ -100,9 +101,23 @@ const explainPrescription = async (req, res) => {
 const findMedicines = async (req, res) => {
   const pid = req.params.pid;
 
+  if (!mongoose.isValidObjectId(pid)) {
+    res.status(400);
+    throw new Error("Invalid Prescription Id..");
+  }
+
+  const prescription = await Prescription.findOne({
+    _id: pid,
+    user: req.user._id,
+  });
+
+  if (!prescription) {
+    res.status(404);
+    throw new Error("Prescription Not Found..");
+  }
+
   const products = await Product.find();
   const pathologists = await Pathologist.find();
-  const prescription = await Prescription.findById(pid);
 
   const payload = { products, pathologists, medicines: prescription.medicines };
 

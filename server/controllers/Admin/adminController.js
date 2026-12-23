@@ -342,6 +342,32 @@ const updateOrder = async (req, res) => {
     throw new Error("Invalid Order Status...");
   }
 
+  const existingOrder = await Order.findById(orderId);
+
+  if (!existingOrder) {
+    res.status(409);
+    throw new Error("Order Not Updated...");
+  }
+
+  if (existingOrder.status !== "cancelled" && status === "cancelled") {
+    await Product.findByIdAndUpdate(existingOrder.product, {
+      $inc: { stock: 1 },
+    });
+  }
+
+  if (existingOrder.status === "cancelled" && status !== "cancelled") {
+    const reserved = await Product.findOneAndUpdate(
+      { _id: existingOrder.product, stock: { $gt: 0 } },
+      { $inc: { stock: -1 } },
+      { new: true },
+    );
+
+    if (!reserved) {
+      res.status(409);
+      throw new Error("Product Is Out Of Stock...");
+    }
+  }
+
   const updatedOrder = await Order.findByIdAndUpdate(
     orderId,
     { status },

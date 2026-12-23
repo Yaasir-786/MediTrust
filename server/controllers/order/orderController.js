@@ -28,9 +28,28 @@ const createOrder = async (req, res) => {
     throw new Error("Product Has Expired...");
   }
 
-  const order = await Order.create({ user: userId, product: productId });
+  const reserved = await Product.findOneAndUpdate(
+    { _id: productId, isActive: true, stock: { $gt: 0 } },
+    { $inc: { stock: -1 } },
+    { new: true },
+  );
+
+  if (!reserved) {
+    res.status(409);
+    throw new Error("Product Is Out Of Stock...");
+  }
+
+  let order;
+
+  try {
+    order = await Order.create({ user: userId, product: productId });
+  } catch (error) {
+    await Product.updateOne({ _id: productId }, { $inc: { stock: 1 } });
+    throw error;
+  }
 
   if (!order) {
+    await Product.updateOne({ _id: productId }, { $inc: { stock: 1 } });
     res.status(409);
     throw new Error("Order Not Created...");
   }

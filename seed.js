@@ -8,6 +8,12 @@ import dotenv from "dotenv";
 import User from "./server/models/userModel.js";
 import Product from "./server/models/productModel.js";
 import Pathologist from "./server/models/pathologistModel.js";
+import Doctor from "./server/models/doctorModel.js";
+import PathologyTest from "./server/models/pathologyTestModel.js";
+import Order from "./server/models/orderModel.js";
+import DoctorAppointment from "./server/models/doctorAppointmentModel.js";
+import PathologyAppointment from "./server/models/pathologyAppointmentModel.js";
+import Prescription from "./server/models/prescriptionModel.js";
 
 dotenv.config();
 
@@ -312,6 +318,143 @@ const pathologistProfiles = [
 ];
 
 // =====================================================
+// DOCTOR PROFILES
+// =====================================================
+
+const doctorProfiles = [
+  {
+    email: "ankit.mehta@example.com",
+    phone: "9876543220",
+    clinicName: "Mehta Multispeciality Clinic",
+    address: "Arera Colony, Bhopal, Madhya Pradesh",
+    experience: "12 Years",
+    qualification: "MBBS, MD (General Medicine)",
+    specialization: ["General Physician", "Diabetologist"],
+    consultationFee: 500,
+    workingHours: {
+      start: "09:00",
+      end: "17:00",
+    },
+    workingDays: [
+      "Monday",
+      "Tuesday",
+      "Wednesday",
+      "Thursday",
+      "Friday",
+      "Saturday",
+    ],
+    isVerified: true,
+    isAvailable: true,
+  },
+
+  {
+    email: "neha.singh@example.com",
+    phone: "9876543221",
+    clinicName: "Singh Skin & Care Clinic",
+    address: "Vijay Nagar, Indore, Madhya Pradesh",
+    experience: "10 Years",
+    qualification: "MBBS, MD (Dermatology)",
+    specialization: ["Dermatology", "Cosmetology"],
+    consultationFee: 600,
+    workingHours: {
+      start: "10:00",
+      end: "18:00",
+    },
+    workingDays: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+    isVerified: true,
+    isAvailable: true,
+  },
+
+  {
+    email: "rajesh.kumar@example.com",
+    phone: "9876543222",
+    clinicName: "Kumar Heart & Chest Clinic",
+    address: "Karol Bagh, New Delhi, Delhi",
+    experience: "18 Years",
+    qualification: "MBBS, MD (Cardiology)",
+    specialization: ["Cardiology", "Internal Medicine"],
+    consultationFee: 900,
+    workingHours: {
+      start: "09:30",
+      end: "17:30",
+    },
+    workingDays: [
+      "Monday",
+      "Tuesday",
+      "Wednesday",
+      "Thursday",
+      "Friday",
+      "Saturday",
+    ],
+    isVerified: true,
+    isAvailable: true,
+  },
+];
+
+// =====================================================
+// PATHOLOGY TEST CATALOG
+// =====================================================
+
+const pathologyTestCatalog = {
+  "sneha.kapoor@example.com": [
+    {
+      title: "Complete Blood Count (CBC)",
+      description:
+        "Measures red blood cells, white blood cells, hemoglobin, and platelets to screen for anemia and infections.",
+      price: 350,
+    },
+    {
+      title: "Fasting Blood Sugar",
+      description:
+        "Checks blood glucose levels after an overnight fast to screen for diabetes.",
+      price: 200,
+    },
+    {
+      title: "Lipid Profile",
+      description:
+        "Measures total cholesterol, HDL, LDL, and triglycerides to assess heart health.",
+      price: 550,
+    },
+  ],
+
+  "vikram.joshi@example.com": [
+    {
+      title: "Thyroid Profile (T3, T4, TSH)",
+      description:
+        "Evaluates thyroid gland function and helps detect hypo- or hyperthyroidism.",
+      price: 600,
+    },
+    {
+      title: "Urine Routine & Microscopy",
+      description:
+        "Screens for urinary tract infections, kidney issues, and metabolic disorders.",
+      price: 250,
+    },
+  ],
+
+  "pooja.malhotra@example.com": [
+    {
+      title: "HbA1c (Glycated Hemoglobin)",
+      description:
+        "Provides a three-month average of blood sugar levels for diabetes monitoring.",
+      price: 500,
+    },
+    {
+      title: "Liver Function Test (LFT)",
+      description:
+        "Assesses liver enzymes, bilirubin, and proteins to check liver health.",
+      price: 700,
+    },
+    {
+      title: "Vitamin D (25-OH)",
+      description:
+        "Measures vitamin D levels to detect deficiency related to bone and immune health.",
+      price: 900,
+    },
+  ],
+};
+
+// =====================================================
 // SEED DATABASE
 // =====================================================
 
@@ -329,10 +472,18 @@ const seedDatabase = async () => {
     // DELETE EXISTING DATA
     // ---------------------------------------------
 
+    await Order.deleteMany({});
+    await DoctorAppointment.deleteMany({});
+    await PathologyAppointment.deleteMany({});
+    await Prescription.deleteMany({});
+    await PathologyTest.deleteMany({});
+    await Doctor.deleteMany({});
     await Pathologist.deleteMany({});
     await Product.deleteMany({});
     await User.deleteMany({});
 
+    console.log("🗑️ Existing orders, appointments and prescriptions deleted");
+    console.log("🗑️ Existing doctors and pathology tests deleted");
     console.log("🗑️ Existing pathologists deleted");
     console.log("🗑️ Existing products deleted");
     console.log("🗑️ Existing users deleted");
@@ -364,6 +515,44 @@ const seedDatabase = async () => {
     const createdProducts = await Product.insertMany(products);
 
     console.log(`✅ ${createdProducts.length} products created`);
+
+    // ---------------------------------------------
+    // CREATE DOCTORS
+    // ---------------------------------------------
+
+    const createdDoctors = [];
+
+    for (const profile of doctorProfiles) {
+      // Find corresponding User
+      const user = createdUsers.find((user) => user.email === profile.email);
+
+      if (!user) {
+        console.log(`⚠️ User not found for ${profile.email}`);
+
+        continue;
+      }
+
+      // Create Doctor
+      const doctor = await Doctor.create({
+        user: user._id,
+        clinicName: profile.clinicName,
+        address: profile.address,
+        experience: profile.experience,
+        qualification: profile.qualification,
+        specialization: profile.specialization,
+        phone: profile.phone,
+        email: profile.email,
+        consultationFee: profile.consultationFee,
+        workingHours: profile.workingHours,
+        workingDays: profile.workingDays,
+        isVerified: profile.isVerified,
+        isAvailable: profile.isAvailable,
+      });
+
+      createdDoctors.push(doctor);
+    }
+
+    console.log(`✅ ${createdDoctors.length} doctors created`);
 
     // ---------------------------------------------
     // CREATE PATHOLOGISTS
@@ -402,6 +591,29 @@ const seedDatabase = async () => {
     }
 
     console.log(`✅ ${createdPathologists.length} pathologists created`);
+
+    // ---------------------------------------------
+    // CREATE PATHOLOGY TESTS
+    // ---------------------------------------------
+
+    const createdTests = [];
+
+    for (const pathologist of createdPathologists) {
+      const tests = pathologyTestCatalog[pathologist.email] ?? [];
+
+      for (const test of tests) {
+        const pathologyTest = await PathologyTest.create({
+          pathologist: pathologist._id,
+          title: test.title,
+          description: test.description,
+          price: test.price,
+        });
+
+        createdTests.push(pathologyTest);
+      }
+    }
+
+    console.log(`✅ ${createdTests.length} pathology tests created`);
 
     // =================================================
     // DISPLAY USERS

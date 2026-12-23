@@ -29,6 +29,9 @@ const forUser = async (req, res, next) => {
     }
   } catch (error) {
     console.log(error.message);
+    if (res.statusCode === 403) {
+      throw error;
+    }
     res.status(401);
     throw new Error("Given Token Is Incorrect");
   }
